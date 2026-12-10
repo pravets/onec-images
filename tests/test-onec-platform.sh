@@ -60,11 +60,23 @@ test_create_infobase() {
   docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
   docker run -d --entrypoint bash --name "$CONTAINER_NAME" "$tag" -lc '
     set -e
-    xvfb-run 1cv8 CREATEINFOBASE "File=/tmp/base" /DumpResult "/tmp/result.txt" /Out "/tmp/log.txt"
+    Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+    XVFB_PID=$!
+    sleep 1
+    DISPLAY=:99 dbus-run-session -- 1cv8 CREATEINFOBASE "File=/tmp/base" /DumpResult "/tmp/result.txt" /Out "/tmp/log.txt"
+    kill "$XVFB_PID" >/dev/null 2>&1 || true
     exit 0
   ' >/dev/null 2>&1
-  # Wait with timeout and stream logs
-  if ! status=$(timeout 300s docker wait "$CONTAINER_NAME"); then
+  # Wait with timeout and stream logs (pure bash loop avoids Windows timeout.exe conflicts)
+  status=""
+  for _ in $(seq 1 300); do
+    if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null || echo false)" != "true" ]]; then
+      status="$(docker wait "$CONTAINER_NAME")"
+      break
+    fi
+    sleep 1
+  done
+  if [[ -z "$status" ]]; then
     log_failure "Контейнер не завершился за 300 секунд"
     docker logs "$CONTAINER_NAME" || true
     set -e
