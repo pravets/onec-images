@@ -309,9 +309,9 @@
 
 - Локальная сборка:
   1. Заполните `.env` значениями `DOCKER_REGISTRY_URL`, `DOCKER_LOGIN`, `DOCKER_PASSWORD`, `ONEC_USERNAME`, `ONEC_PASSWORD`.
-  2. Укажите версию платформы 1С (поддерживаются минорные ветки 8.3.20–8.3.27). Скрипт выбирает `Dockerfile` по первым трём компонентам версии: `8.3.22.x` → `src/onec-platform/8.3.22.Dockerfile`.
-     - однократно в текущей сессии: `export ONEC_VERSION=8.3.22.2557`
-     - либо инлайном при запуске: `ONEC_VERSION=8.3.22.2557 ./src/build-onec-platform.sh`
+  2. Укажите версию платформы 1С (поддерживаются минорные ветки 8.3.20–8.3.27, 8.5.1, 8.5.4). Скрипт выбирает `Dockerfile` по первым трём компонентам версии: `8.3.22.x` → `src/onec-platform/8.3.22.Dockerfile`.
+     - однократно в текущей сессии: `export ONEC_VERSION=8.5.1.1621`
+     - либо инлайном при запуске: `ONEC_VERSION=8.5.1.1621 ./src/build-onec-platform.sh`
   3. Запустите сборку: `./src/build-onec-platform.sh`.
 
 - Результат локальной сборки — образ с тегом `$DOCKER_REGISTRY_URL/onec-platform:$ONEC_VERSION`.
