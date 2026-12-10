@@ -67,12 +67,23 @@ test_create_infobase() {
     kill "$XVFB_PID" >/dev/null 2>&1 || true
     exit 0
   ' >/dev/null 2>&1
-  # Wait with timeout and stream logs (pure bash loop avoids Windows timeout.exe conflicts)
+  # Wait with a 300s overall deadline (pure bash loop avoids Windows timeout.exe conflicts).
+  # Inspect errors are distinguished from a stopped container; once the container has exited,
+  # docker wait only reads the already stored exit code and cannot block indefinitely.
+  local deadline=$(( $(date +%s) + 300 ))
+  local running=""
   status=""
-  for _ in $(seq 1 300); do
-    if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null || echo false)" != "true" ]]; then
-      status="$(docker wait "$CONTAINER_NAME")"
+  while true; do
+    local now
+    now=$(date +%s)
+    if (( now >= deadline )); then
       break
+    fi
+    if running=$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null); then
+      if [[ "$running" == "false" ]]; then
+        status="$(docker wait "$CONTAINER_NAME")"
+        break
+      fi
     fi
     sleep 1
   done
