@@ -38,7 +38,7 @@ onec-images/
 │   ├── edt-mcp-server/    # EDT + MCP-сервер (EDT-MCP)
 │   ├── edt-codepilot1c/   # EDT + CodePilot1C MCP Server
 │   ├── executor/          # 1С:Исполнитель
-│   ├── onec-platform/     # 1С:Платформа (8.3.20–8.3.27)
+│   ├── onec-platform/     # 1С:Платформа (8.3.20–8.3.27, 8.5.1, 8.5.4)
 │   ├── vrunner/           # vanessa-runner 3.x (SNAPSHOT)
 │   ├── vrunner2/          # vanessa-runner 2.6.1
 │   └── bsl-sonar-scanner-cli/  # sonar-scanner-cli + файлы синтакс-помощника 1С (shcntx_*.hbk, shlang_*.hbk) из onec-platform
@@ -53,9 +53,9 @@ onec-images/
 ### `onec-platform`
 
 - Серверная платформа 1С:Предприятие.
-- Поддерживаются минорные ветки **8.3.20–8.3.27**.
+- Поддерживаются минорные ветки **8.3.20–8.3.27, 8.5.1, 8.5.4**.
 - Dockerfile выбирается по первым трём компонентам версии: `8.3.22.x` → `src/onec-platform/8.3.22.Dockerfile`.
-- Ubuntu 20.04 для 8.3.20–8.3.21, Ubuntu 24.04 для 8.3.22–8.3.27.
+- Ubuntu 20.04 для 8.3.20–8.3.21, Ubuntu 24.04 для 8.3.22–8.3.27, 8.5.1 и 8.5.4.
 - В образе пользователь `usr1cv8:grp1cv8` (uid/gid 999), `/opt/1cv8/current` добавлен в `PATH`.
 
 ### `edt`
@@ -261,7 +261,7 @@ PUSH_IMAGE=false ONEC_VERSION=8.3.27.1644 ./src/build-vrunner.sh
 
 | Workflow | Триггер | Примечание |
 |----------|---------|------------|
-| `ci-onec-platform.yml` | изменения в платформе / vrunner / скриптах | Матрица версий 8.3.20–8.3.27 |
+| `ci-onec-platform.yml` | изменения в платформе / vrunner / скриптах | Матрица версий 8.3.20–8.3.27, 8.5.1, 8.5.4 |
 | `ci-edt.yml` | изменения в EDT / edtcli | Матрица 2023.3.6, 2024.2.6, 2025.1.5, 2025.2.3, 2026.1.2 |
 | `ci-executor.yml` | изменения в executor | Матрица версий Исполнителя |
 | `ci-edt-mcp-server.yml` | изменения в edt-mcp-server | EDT 2025.2.3 + MCP 1.24.5 |
