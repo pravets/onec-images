@@ -48,12 +48,9 @@ RUN apt-get update \
   && locale-gen ru_RU.UTF-8 \
   && localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
 
-# Сбрасываем LD_PRELOAD из onec-platform 8.3.20/8.3.21: системный libstdc++ в прелоаде
-# вызывает падение ibcmd в tcmalloc (Attempt to free invalid pointer) при создании ИБ.
 ENV LANG=ru_RU.UTF-8 \
     LC_ALL=ru_RU.UTF-8 \
-    LANGUAGE=ru_RU:ru \
-    LD_PRELOAD=""
+    LANGUAGE=ru_RU:ru
 
 WORKDIR /home/usr1cv8
 USER usr1cv8
