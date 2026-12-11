@@ -35,7 +35,10 @@ if [[ -n "${DOCKER_REGISTRY_URL:-}" ]]; then
 fi
 IMAGE_TAG="${registry_prefix}executor:${executor_version}${CI_SUFFIX:-}"
 
+# --provenance=false: пушим одиночный манифест образа вместо OCI-индекса с аттестацией,
+# чтобы в веб-интерфейсе Selectel Container Registry корректно отображался тег образа.
 DOCKER_BUILDKIT=1 docker build \
+    --provenance=false \
     --secret id=dev1c_executor_api_key,src=/tmp/dev1c_executor_api_key.txt \
     --pull \
     --build-arg EXECUTOR_VERSION="$EXECUTOR_VERSION" \
