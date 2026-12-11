@@ -98,7 +98,10 @@ if [[ "$PUSH_IMAGE" == "true" ]]; then
 fi
 
 # Сборка bsl-sonar-scanner-cli
+# --provenance=false: пушим одиночный манифест образа вместо OCI-индекса с аттестацией,
+# чтобы в веб-интерфейсе Selectel Container Registry корректно отображался тег образа.
 DOCKER_BUILDKIT=1 docker build \
+    --provenance=false \
     --build-arg ONEC_VERSION="${ONEC_VERSION}" \
     --build-arg SONAR_SCANNER_VERSION="${SONAR_SCANNER_VERSION}" \
     --build-arg ONEC_BASE_IMAGE="${ONEC_BASE_IMAGE}" \
