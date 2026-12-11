@@ -72,8 +72,11 @@ if [[ "$PUSH_IMAGE" == "true" ]]; then
     source "${SCRIPT_DIR}/../scripts/docker_login.sh"
 fi
 
+# --provenance=false: пушим одиночный манифест образа вместо OCI-индекса с аттестацией,
+# чтобы в веб-интерфейсе Selectel Container Registry корректно отображался тег образа.
 DOCKER_BUILDKIT=1 docker build \
     --pull \
+    --provenance=false \
     --secret id=onec_username,src=/tmp/onec_username \
     --secret id=onec_password,src=/tmp/onec_password \
     --build-arg EDT_VERSION="$EDT_VERSION" \
