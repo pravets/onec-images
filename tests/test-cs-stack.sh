@@ -19,6 +19,9 @@ source "${REPO_ROOT}/tools/assert.sh"
 
 TEST_FAILED=0
 CS_VERSION="${CS_VERSION:-30.0.42}"
+# Суффикс отличает тестовый набор тегов (например 27.0.44-test) от релизного;
+# его передаёт build-lib.sh / workflow.
+CI_SUFFIX="${CI_SUFFIX:-}"
 SUFFIX="$$"
 
 PREFIX=""
@@ -47,9 +50,9 @@ S3_ACCESS_KEY="rustfs"
 S3_SECRET_KEY="rustfs12345"
 S3_READY=false
 
-SERVER_IMAGE="${PREFIX}cs-server:${CS_VERSION}"
-HAZELCAST_IMAGE="${PREFIX}cs-hazelcast:${CS_VERSION}"
-ELASTICSEARCH_IMAGE="${PREFIX}cs-elasticsearch:${CS_VERSION}"
+SERVER_IMAGE="${PREFIX}cs-server:${CS_VERSION}${CI_SUFFIX}"
+HAZELCAST_IMAGE="${PREFIX}cs-hazelcast:${CS_VERSION}${CI_SUFFIX}"
+ELASTICSEARCH_IMAGE="${PREFIX}cs-elasticsearch:${CS_VERSION}${CI_SUFFIX}"
 RUSTFS_IMAGE="${RUSTFS_IMAGE:-rustfs/rustfs:latest}"
 AWS_CLI_IMAGE="${AWS_CLI_IMAGE:-amazon/aws-cli:latest}"
 
