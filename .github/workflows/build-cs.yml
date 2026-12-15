@@ -3,10 +3,26 @@ name: Build CS images
 on:
   push:
     tags:
-      - 'cs_*'   # например cs_30.0.42 — собрать и опубликовать все образы семейства cs-*
+      - 'cs_*'   # например cs_27.0.44 или cs_27.0.44_test — собрать и опубликовать образы cs-*
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия CS (например 27.0.44)'
+        required: true
+      suffix:
+        description: 'Суффикс тега образа, например "-test" (необязательно)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  # Пуш в GHCR, если DOCKER_PASSWORD — GITHUB_TOKEN. Для внешнего реестра
+  # право не используется, но и не мешает.
+  packages: write
+
+concurrency:
+  group: build-cs-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -19,8 +35,6 @@ jobs:
       # Нужны для скачивания дистрибутива CS через yard (стадия downloader)
       ONEC_USERNAME: ${{ secrets.ONEC_USERNAME }}
       ONEC_PASSWORD: ${{ secrets.ONEC_PASSWORD }}
-      # Версия CS: из тега cs_<версия>
-      CS_VERSION: ${{ github.ref_name }}
       # Публикуем только после успешного сквозного теста стека
       PUSH_IMAGE: 'false'
     steps:
@@ -30,8 +44,59 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Для тега cs_<версия>[_<суффикс>] версия берётся из имени тега,
+      # для ручного запуска — из inputs. Суффикс отличает тестовый набор
+      # (например 27.0.44-test) от релизного.
       - name: Resolve CS version
-        run: echo "CS_VERSION=${CS_VERSION#cs_}" >> "${GITHUB_ENV}"
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SUFFIX: ${{ inputs.suffix }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION}"
+            suffix="${INPUT_SUFFIX}"
+          else
+            ref="${GITHUB_REF#refs/tags/cs_}"
+            version="${ref%%_*}"
+            suffix=""
+            case "${ref}" in
+              *_*) suffix="-${ref#*_}" ;;
+            esac
+          fi
+
+          if ! printf '%s' "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Версия '${version}' не похожа на версию CS (ожидается X.Y.Z, например 27.0.44)"
+            exit 1
+          fi
+
+          {
+            echo "CS_VERSION=${version}"
+            echo "CI_SUFFIX=${suffix}"
+          } >> "${GITHUB_ENV}"
+          echo "Версия CS: ${version}, суффикс тега образа: '${suffix}'"
+
+      # Дешёвая проверка (секунды), что релиз есть на сайте 1С: без неё
+      # ошибка выясняется только после скачивания в стадии downloader.
+      - name: Preflight — релиз есть на releases.1c.ru
+        env:
+          YARD_APP_FILTER: ${{ vars.CS_YARD_APP_FILTER || 'Сервер взаимодействия' }}
+        run: |
+          set -euo pipefail
+          list="$(docker run --rm \
+            --entrypoint yard \
+            -e "YARD_RELEASES_USER=${ONEC_USERNAME}" \
+            -e "YARD_RELEASES_PWD=${ONEC_PASSWORD}" \
+            sleemp/onec-installer-downloader:latest \
+            releases list \
+              --app-filter "${YARD_APP_FILTER}" 2>&1 || true)"
+          if printf '%s' "${list}" | grep -qE "Версия[[:space:]]*:[[:space:]]*${CS_VERSION}([^0-9.]|$)"; then
+            echo "Релиз CS ${CS_VERSION} найден в списке релизов"
+          else
+            echo "::error::Релиз CS ${CS_VERSION} не найден в списке релизов 1С"
+            printf '%s\n' "${list}" | grep -oE 'Версия[[:space:]]*:[[:space:]]*[0-9.]+' | tail -20
+            exit 1
+          fi
 
       - name: Build and test CS images (no push)
         run: |
@@ -56,8 +121,16 @@ jobs:
       - name: Push CS images
         run: |
           set -euo pipefail
+          {
+            echo "## CS ${CS_VERSION}${CI_SUFFIX}"
+            echo
+            echo "Реестр: \`${DOCKER_REGISTRY_URL}\`"
+            echo
+          } >> "${GITHUB_STEP_SUMMARY}"
           for image in cs-base cs-hazelcast cs-elasticsearch cs-server cs-site cs-web-chat; do
-            docker push "${DOCKER_REGISTRY_URL}/${image}:${CS_VERSION}"
+            tag="${DOCKER_REGISTRY_URL}/${image}:${CS_VERSION}${CI_SUFFIX}"
+            docker push "${tag}"
+            echo "- \`${tag}\`" >> "${GITHUB_STEP_SUMMARY}"
           done
 
       - name: Cleanup
