@@ -25,18 +25,30 @@ ARG CS_YARD_APP_FILTER="Сервер взаимодействия"
 ARG CS_YARD_DISTR_FILTER="Сервер взаимодействия \(64-bit\) Linux"
 
 # Точки в версии заменяются на [.]: фильтр-регулярка не зависит от экранирования.
+# releases.1c.ru периодически обрывает соединение (Connection timed out),
+# поэтому загрузка повторяется до трёх раз с чистой /tmp/downloads.
 RUN --mount=type=secret,id=onec_username \
     --mount=type=secret,id=onec_password \
     export YARD_RELEASES_USER=$(cat /run/secrets/onec_username) && \
     export YARD_RELEASES_PWD=$(cat /run/secrets/onec_password) && \
-    yard releases get \
+    attempt=0 && \
+    until yard releases get \
       --app-filter "${CS_YARD_APP_FILTER}" \
       --version-filter "$(printf '%s' "${CS_VERSION}" | sed 's/\./[.]/g')" \
       --distr-filter "${CS_YARD_DISTR_FILTER}" \
       --path /tmp/downloads \
       --download-only \
-      --download-limit 1 \
-    && mkdir -p /cs-distrib \
+      --download-limit 1; do \
+      attempt=$((attempt + 1)); \
+      rm -rf /tmp/downloads; \
+      if [ "${attempt}" -ge 3 ]; then \
+        echo "yard: не удалось скачать дистрибутив CS за 3 попытки" >&2; \
+        exit 1; \
+      fi; \
+      echo "yard: попытка ${attempt} не удалась, повтор через $((attempt * 10)) с" >&2; \
+      sleep $((attempt * 10)); \
+    done && \
+    mkdir -p /cs-distrib \
     && tarball="$(find /tmp/downloads -maxdepth 4 -name '1c_cs_*_linux_x86_64.tar.gz' -print -quit)" \
     && test -n "${tarball}" \
     && mv "${tarball}" /cs-distrib/ \
