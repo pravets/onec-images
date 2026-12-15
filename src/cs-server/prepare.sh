@@ -51,6 +51,14 @@ mkdir -p "${CONFIG_DIR}"
 
 ring_cs() { ring cs --instance "${CS_INSTANCE_NAME}" "$@"; }
 
+# ring_has_subsystem <имя> — есть ли у установленного компонента эта подсистема.
+# Набор подсистем зависит от версии CS: например, в 27.0.44 нет
+# conference_endpoint, хотя утилита ring та же. Отсутствие подсистемы не должно
+# валить подготовку — соответствующая функциональность просто не настраивается.
+ring_has_subsystem() {
+    ring cs help 2>/dev/null | grep -qE "ring cs .* ${1} "
+}
+
 # ---------------------------------------------------------------------------
 # WebSocket: порт, на котором клиенты 1С подключаются к серверу взаимодействия
 # ---------------------------------------------------------------------------
@@ -81,9 +89,13 @@ if [ -n "${CS_INTEGRATION_PUBLIC_URL:-}" ]; then
     ring_cs integration set-params --public-url "${CS_INTEGRATION_PUBLIC_URL}"
 fi
 
-ring_cs conference_endpoint set-params \
-    --address "${CS_CONFERENCE_ADDRESS}" \
-    --port "${CS_CONFERENCE_PORT}"
+if ring_has_subsystem conference_endpoint; then
+    ring_cs conference_endpoint set-params \
+        --address "${CS_CONFERENCE_ADDRESS}" \
+        --port "${CS_CONFERENCE_PORT}"
+else
+    log "подсистема conference_endpoint недоступна в этой версии CS — пропускаю"
+fi
 
 # ---------------------------------------------------------------------------
 # Elasticsearch и Hazelcast: либо имена контейнеров стека, либо внешние адреса
