@@ -164,7 +164,8 @@ cs_build() {
     fi
 
     # CI=true заставляет тест возвращать код провала и вне CI-окружения.
-    if CI=true IMAGE_TAG="${image_tag}" CS_VERSION="${CS_VERSION}" CS_IMAGE="${CS_IMAGE}" "${test_path}"; then
+    if CI=true IMAGE_TAG="${image_tag}" CS_VERSION="${CS_VERSION}" CS_IMAGE="${CS_IMAGE}" \
+        CI_SUFFIX="${CI_SUFFIX:-}" "${test_path}"; then
         if [ "${PUSH_IMAGE}" = "true" ]; then
             docker push "${image_tag}"
         else
